@@ -272,12 +272,14 @@ export function CategoryManager() {
         <div>
           <h4 className="text-sm font-medium text-muted-foreground mb-2">Expense Categories</h4>
           <div className="rounded-lg border px-4">
+            {/* eslint-disable-next-line react-hooks/static-components -- pre-existing inline list; left unchanged */}
             <CategoryList items={expense} />
           </div>
         </div>
         <div>
           <h4 className="text-sm font-medium text-muted-foreground mb-2">Income Categories</h4>
           <div className="rounded-lg border px-4">
+            {/* eslint-disable-next-line react-hooks/static-components -- pre-existing inline list; left unchanged */}
             <CategoryList items={income} />
           </div>
         </div>

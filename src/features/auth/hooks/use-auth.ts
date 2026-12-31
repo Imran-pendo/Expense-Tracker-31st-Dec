@@ -57,6 +57,7 @@ export function useAuth(): AuthState & AuthActions {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing data-loading pattern; left unchanged
     loadSession();
   }, [loadSession]);
 
