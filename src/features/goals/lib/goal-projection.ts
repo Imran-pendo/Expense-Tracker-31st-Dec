@@ -13,6 +13,12 @@ export interface GoalProjection {
   onTrack?: boolean;
 }
 
+/** True only on the transition where `updated` meets its target and `previous` did not. */
+export function hasJustReachedGoal(previous: Goal | undefined, updated: Goal): boolean {
+  if (!previous) return false;
+  return !projectGoal(previous).isComplete && projectGoal(updated).isComplete;
+}
+
 export function projectGoal(goal: Goal, now: Date = new Date()): GoalProjection {
   const saved = goal.contributions.reduce((sum, c) => sum + c.amount, 0);
   const remaining = Math.max(goal.targetAmount - saved, 0);

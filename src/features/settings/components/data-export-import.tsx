@@ -8,6 +8,7 @@ import { getCategoriesByWorkspaceId } from "@/lib/db/repositories/categories.rep
 import { getGoalsByWorkspaceId, createGoal } from "@/lib/db/repositories/goals.repo";
 import { getBudgetsByWorkspaceId, upsertBudget } from "@/lib/db/repositories/budgets.repo";
 import { useAuthContext } from "@/features/auth/hooks/auth-context";
+import { trackEvent } from "@/lib/analytics";
 import type { Budget, Goal, Transaction } from "@/types";
 
 export function DataExportImport() {
@@ -30,6 +31,13 @@ export function DataExportImport() {
       const data = { workspace, transactions, categories, goals, budgets, exportedAt: new Date().toISOString() };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       downloadBlob(blob, `expense-tracker-export-${new Date().toISOString().slice(0, 10)}.json`);
+      // A JSON backup file is generated and downloaded.
+      trackEvent("JSON backup exported", {
+        transaction_count: transactions.length,
+        category_count: categories.length,
+        goal_count: goals.length,
+        budget_count: budgets.length,
+      });
       toast.success("Exported successfully");
     } catch {
       toast.error("Export failed");
@@ -61,6 +69,10 @@ export function DataExportImport() {
       const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       downloadBlob(blob, `transactions-${new Date().toISOString().slice(0, 10)}.csv`);
+      // A CSV of transactions is generated and downloaded.
+      trackEvent("CSV export downloaded", {
+        transaction_count: transactions.length,
+      });
       toast.success("CSV exported successfully");
     } catch {
       toast.error("CSV export failed");
@@ -116,6 +128,14 @@ export function DataExportImport() {
           extras++;
         }
       }
+
+      // Transactions, goals, and budgets from the backup file are added to the workspace.
+      trackEvent("Data imported", {
+        transaction_count: imported,
+        goal_count: Array.isArray(data.goals) ? data.goals.length : 0,
+        budget_count: Array.isArray(data.budgets) ? data.budgets.length : 0,
+        file_size_kb: Math.round(file.size / 1024),
+      });
 
       toast.success(
         `Imported ${imported} transaction${imported !== 1 ? "s" : ""}${
