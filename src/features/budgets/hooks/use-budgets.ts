@@ -3,6 +3,7 @@ import { deleteBudget, getBudgetsByWorkspaceId, upsertBudget } from "@/lib/db/re
 import { getCategoriesByWorkspaceId } from "@/lib/db/repositories/categories.repo";
 import { getTransactionsByWorkspaceId } from "@/lib/db/repositories/transactions.repo";
 import { useDataChanged } from "@/shared/lib/data-events";
+import { trackEvent } from "@/lib/analytics";
 import { sumCategoryMonthSpend, WARNING_THRESHOLD, OVER_THRESHOLD } from "../lib/budget-alerts";
 import type { Budget, Category } from "@/types";
 
@@ -65,6 +66,7 @@ export function useBudgets(workspaceId: string): UseBudgetsReturn {
   }, [workspaceId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing data-loading pattern; left unchanged
     reload();
   }, [reload]);
 
@@ -81,17 +83,29 @@ export function useBudgets(workspaceId: string): UseBudgetsReturn {
         createdAt: now,
         updatedAt: now,
       });
+      // A monthly limit is stored for a category.
+      trackEvent("Budget saved", {
+        monthly_limit: monthlyLimit,
+        category_name: categories.find((c) => c.id === categoryId)?.name ?? "Unknown",
+        is_update: budgets.some((b) => b.categoryId === categoryId),
+      });
       await reload();
     },
-    [workspaceId, reload]
+    [workspaceId, reload, categories, budgets]
   );
 
   const removeBudget = useCallback(
     async (id: string) => {
+      const removed = budgets.find((b) => b.id === id);
       await deleteBudget(id);
+      // A monthly limit is removed.
+      trackEvent("Budget cleared", {
+        monthly_limit: removed?.monthlyLimit ?? 0,
+        category_name: categories.find((c) => c.id === removed?.categoryId)?.name ?? "Unknown",
+      });
       await reload();
     },
-    [reload]
+    [reload, budgets, categories]
   );
 
   const expenseCategories = categories.filter((c) => c.scope === "expense" || c.scope === "both");

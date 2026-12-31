@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createCategory, deleteCategory, updateCategory } from "@/lib/db/repositories/categories.repo";
 import { useAuthContext } from "@/features/auth/hooks/auth-context";
+import { trackEvent } from "@/lib/analytics";
 import { useCategories } from "../hooks/use-settings";
 import type { Category, CategoryScope } from "@/types";
 
@@ -158,6 +159,12 @@ export function CategoryManager() {
         isDefault: false,
       };
       await createCategory(cat);
+      // A custom category is created.
+      trackEvent("Category added", {
+        category_name: cat.name,
+        scope: cat.scope,
+        color: cat.color,
+      });
       await reload();
       setShowForm(false);
       toast.success("Category added");
@@ -170,6 +177,15 @@ export function CategoryManager() {
     if (!editingCat) return;
     try {
       await updateCategory({ ...editingCat, ...values });
+      // A category's name, scope, or color is changed.
+      trackEvent("Category updated", {
+        category_name: values.name,
+        scope: values.scope,
+        is_default: editingCat.isDefault,
+        name_changed: values.name !== editingCat.name,
+        scope_changed: values.scope !== editingCat.scope,
+        color_changed: values.color !== editingCat.color,
+      });
       await reload();
       setEditingCat(null);
       toast.success("Category updated");
@@ -182,6 +198,11 @@ export function CategoryManager() {
     if (!deletingCat) return;
     try {
       await deleteCategory(deletingCat.id);
+      // A custom category is removed.
+      trackEvent("Category deleted", {
+        category_name: deletingCat.name,
+        scope: deletingCat.scope,
+      });
       await reload();
       setDeletingCat(null);
       toast.success("Category deleted");
@@ -251,12 +272,14 @@ export function CategoryManager() {
         <div>
           <h4 className="text-sm font-medium text-muted-foreground mb-2">Expense Categories</h4>
           <div className="rounded-lg border px-4">
+            {/* eslint-disable-next-line react-hooks/static-components -- pre-existing inline list; left unchanged */}
             <CategoryList items={expense} />
           </div>
         </div>
         <div>
           <h4 className="text-sm font-medium text-muted-foreground mb-2">Income Categories</h4>
           <div className="rounded-lg border px-4">
+            {/* eslint-disable-next-line react-hooks/static-components -- pre-existing inline list; left unchanged */}
             <CategoryList items={income} />
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Bot, Play, Square } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 type RunState = "idle" | "running" | "done" | "stopped";
 
@@ -31,6 +32,10 @@ export function BotPage() {
 
     try {
       await runBot(iframeRef.current, config, appendLog, abortRef);
+      // The simulation run finished all requested actions (not stopped or failed).
+      trackEvent("Bot run completed", {
+        total_actions: config.totalActions,
+      });
       setRunState("done");
     } catch (err) {
       if (err instanceof AbortError) {

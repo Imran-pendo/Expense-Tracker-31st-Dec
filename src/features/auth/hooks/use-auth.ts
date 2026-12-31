@@ -3,6 +3,7 @@ import { hashPassword, verifyPassword } from "@/lib/crypto";
 import { getDB } from "@/lib/db/client";
 import { createUser, getUserByUsername } from "@/lib/db/repositories/users.repo";
 import { getWorkspacesByUserId } from "@/lib/db/repositories/workspaces.repo";
+import { trackEvent } from "@/lib/analytics";
 import { clearSession, getSession, saveSession } from "@/lib/session";
 import type { Session, User, Workspace } from "@/types";
 
@@ -56,6 +57,7 @@ export function useAuth(): AuthState & AuthActions {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing data-loading pattern; left unchanged
     loadSession();
   }, [loadSession]);
 
@@ -85,6 +87,11 @@ export function useAuth(): AuthState & AuthActions {
     setUser(newUser);
     const session: Session = { userId: newUser.id, workspaceId: "" };
     saveSession(session);
+
+    // A new local account is stored and its session saved.
+    trackEvent("Account created", {
+      has_display_name: displayName.trim().length > 0,
+    });
   }, []);
 
   const signIn = useCallback(async (username: string, password: string) => {
@@ -104,6 +111,12 @@ export function useAuth(): AuthState & AuthActions {
       workspaceId: activeWorkspace?.id ?? "",
     };
     saveSession(session);
+
+    // Credentials verified and session saved for a returning visitor.
+    trackEvent("Signed in", {
+      has_workspace: !!activeWorkspace,
+      workspace_count: workspaces.length,
+    });
   }, []);
 
   const signOut = useCallback(() => {
